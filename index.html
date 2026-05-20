@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instagram Fake Account Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0a0a0f;
+    --surface:   #111118;
+    --card:      #17171f;
+    --border:    #2a2a38;
+    --border-2:  #3a3a50;
+    --text:      #eeeef5;
+    --muted:     #7878a0;
+    --muted2:    #4a4a6a;
+    --accent:    #c77dff;
+    --accent2:   #7b2fbe;
+    --fake-col:  #ff4d6d;
+    --real-col:  #2dc653;
+    --warn-col:  #ffbe0b;
+    --radius:    14px;
+    --radius-sm: 8px;
+    --shadow:    0 8px 32px rgba(0,0,0,.45);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 20% -10%, rgba(199,125,255,.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 110%, rgba(45,198,83,.05) 0%, transparent 55%);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── Header ──────────────────────────────────── */
+  header {
+    background: rgba(17,17,24,.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #c77dff, #7b2fbe);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .logo-text h1 { font-size: 16px; font-weight: 700; }
+  .logo-text p  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .header-badges { margin-left: auto; display: flex; gap: 8px; }
+  .hbadge {
+    padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    border: 1px solid;
+  }
+  .hbadge.purple { color: var(--accent); border-color: rgba(199,125,255,.3); background: rgba(199,125,255,.08); }
+  .hbadge.green  { color: var(--real-col); border-color: rgba(45,198,83,.3); background: rgba(45,198,83,.08); }
+
+  /* ── Layout ──────────────────────────────────── */
+  .container { max-width: 1220px; margin: 0 auto; padding: 32px 24px 60px; }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* ── Card ────────────────────────────────────── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 13px; font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before {
+    content: '';
+    display: block;
+    width: 3px; height: 14px;
+    background: linear-gradient(to bottom, var(--accent), var(--accent2));
+    border-radius: 2px;
+  }
+
+  /* ── Section ─────────────────────────────────── */
+  .section-label {
+    font-size: 10.5px; font-weight: 700;
+    color: var(--muted2);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin: 22px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* ── Form grid ───────────────────────────────── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .f-full { grid-column: 1 / -1; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .field label .sub { color: var(--muted2); font-weight: 400; }
+
+  .field input[type=number],
+  .field input[type=text],
+  .field textarea {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    padding: 10px 13px;
+    font-size: 13px;
+    font-family: inherit;
+    transition: border-color .18s, box-shadow .18s;
+    width: 100%;
+  }
+  .field input:focus, .field textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(199,125,255,.12);
+  }
+  .field textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
+
+  /* ── Toggles ─────────────────────────────────── */
+  .toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .toggle-item { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .toggle-item input[type=checkbox] { display: none; }
+  .switch {
+    width: 40px; height: 22px;
+    background: var(--border);
+    border-radius: 11px;
+    position: relative;
+    transition: background .2s;
+    flex-shrink: 0;
+  }
+  .switch::after {
+    content: '';
+    position: absolute;
+    left: 3px; top: 3px;
+    width: 16px; height: 16px;
+    background: white;
+    border-radius: 50%;
+    transition: left .2s, box-shadow .2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,.4);
+  }
+  .toggle-item input:checked + .switch { background: var(--accent); }
+  .toggle-item input:checked + .switch::after { left: 21px; }
+  .toggle-label { font-size: 12px; color: var(--text); line-height: 1.3; }
+  .toggle-label small { color: var(--muted); font-size: 10px; display: block; }
+
+  /* ── Submit ──────────────────────────────────── */
+  .btn-analyze {
+    width: 100%;
+    padding: 14px 20px;
+    margin-top: 22px;
+    background: linear-gradient(135deg, #7b2fbe, #c77dff);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: opacity .15s, transform .12s, box-shadow .2s;
+    box-shadow: 0 4px 20px rgba(123,47,190,.3);
+    letter-spacing: .02em;
+  }
+  .btn-analyze:hover  { opacity: .93; transform: translateY(-1px); box-shadow: 0 6px 28px rgba(123,47,190,.4); }
+  .btn-analyze:active { transform: translateY(0); }
+  .btn-analyze.busy   { opacity: .65; cursor: wait; }
+
+  /* ── Sample presets ──────────────────────────── */
+  .presets { margin-top: 18px; }
+  .presets-title { font-size: 11px; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+  .preset-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .preset-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-family: inherit;
+    cursor: pointer;
+    border: 1px solid;
+    transition: transform .1s, opacity .15s;
+    font-weight: 500;
+  }
+  .preset-btn:hover   { opacity: .85; transform: translateY(-1px); }
+  .preset-btn.is-fake { background: rgba(255,77,109,.1); color: var(--fake-col); border-color: rgba(255,77,109,.3); }
+  .preset-btn.is-real { background: rgba(45,198,83,.1);  color: var(--real-col); border-color: rgba(45,198,83,.3); }
+
+  /* ── Right panel ─────────────────────────────── */
+  .result-panel { position: sticky; top: 80px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* Verdict */
+  .verdict {
+    border-radius: var(--radius);
+    padding: 28px 20px 22px;
+    text-align: center;
+    border: 1px solid var(--border);
+    transition: all .4s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .verdict::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity .4s;
+  }
+  .verdict.is-fake { border-color: rgba(255,77,109,.35); }
+  .verdict.is-fake::before { background: radial-gradient(ellipse at 50% 0%, rgba(255,77,109,.12), transparent 70%); opacity: 1; }
+  .verdict.is-real { border-color: rgba(45,198,83,.35); }
+  .verdict.is-real::before { background: radial-gradient(ellipse at 50% 0%, rgba(45,198,83,.1), transparent 70%); opacity: 1; }
+
+  .verdict-emoji { font-size: 56px; line-height: 1; margin-bottom: 10px; position: relative; z-index: 1; }
+  .verdict-label {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    position: relative; z-index: 1;
+  }
+  .is-fake .verdict-label { color: var(--fake-col); }
+  .is-real .verdict-label { color: var(--real-col); }
+  .verdict-sub { font-size: 12px; color: var(--muted); margin-top: 5px; position: relative; z-index: 1; }
+
+  /* Proba bars */
+  .proba-section { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .proba-row {}
+  .proba-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+  .proba-top .pname { font-weight: 500; }
+  .proba-top .pval  { font-weight: 700; font-size: 13px; }
+  .bar-track { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .bar-fill  { height: 100%; border-radius: 99px; transition: width .7s cubic-bezier(.4,0,.2,1); }
+  .bar-fill.is-fake { background: linear-gradient(90deg, #c9184a, #ff4d6d); }
+  .bar-fill.is-real { background: linear-gradient(90deg, #1a7431, #2dc653); }
+
+  /* Risk badge */
+  .risk-row {
+    display: flex; justify-content: center; margin-top: 14px;
+  }
+  .risk-badge {
+    padding: 7px 20px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid;
+    letter-spacing: .03em;
+  }
+
+  /* Signals */
+  .signals-section { margin-top: 14px; }
+  .signals-title { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .05em; }
+  .signal-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .signal {
+    padding: 4px 11px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    border: 1px solid;
+  }
+  .signal.warn { background: rgba(255,190,11,.08); color: var(--warn-col); border-color: rgba(255,190,11,.25); }
+  .signal.ok   { background: rgba(45,198,83,.08);  color: var(--real-col); border-color: rgba(45,198,83,.25); }
+
+  /* Feature debug table */
+  .feat-debug {
+    margin-top: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .feat-debug .fd-title { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 7px; color: var(--muted2); }
+  .feat-row { display: flex; justify-content: space-between; padding: 2px 0; }
+  .feat-row .fk { color: var(--muted); }
+  .feat-row .fv { color: var(--text); font-weight: 500; font-family: monospace; }
+
+  /* Placeholder */
+  .placeholder { text-align: center; padding: 44px 20px; color: var(--muted); }
+  .placeholder .ph-icon { font-size: 52px; margin-bottom: 12px; opacity: .6; }
+  .placeholder p { font-size: 13px; line-height: 1.6; }
+
+  /* Spinner */
+  .spin {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,.25);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: rot .65s linear infinite;
+    display: inline-block;
+  }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  /* Info card */
+  .info-list { font-size: 12px; color: var(--muted); line-height: 2; }
+  .info-list strong { color: var(--text); }
+  .info-row { display: flex; gap: 8px; align-items: flex-start; }
+  .info-row .dot { color: var(--accent); margin-top: 2px; flex-shrink: 0; }
+
+  /* Responsive */
+  @media (max-width: 860px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .result-panel { position: static; }
+    header { padding: 0 16px; }
+    .header-badges { display: none; }
+    .form-grid { grid-template-columns: 1fr; }
+    .toggle-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────── -->
+<header>
+  <div class="logo-icon">📸</div>
+  <div class="logo-text">
+    <h1>Instagram Fake Account Detector</h1>
+    <p>Random Forest · From-Scratch NumPy · Pipeline 18 bước</p>
+  </div>
+  <div class="header-badges">
+    <span class="hbadge purple">Instagram Dataset · 5K mẫu</span>
+    <span class="hbadge green">50/50 Balanced</span>
+  </div>
+</header>
+
+<!-- ── Main ───────────────────────────────────────── -->
+<div class="container">
+  <div class="main-grid">
+
+    <!-- LEFT: Form ───────────────────────────────── -->
+    <div>
+      <div class="card">
+        <div class="card-title">Thông tin tài khoản Instagram</div>
+
+        <!-- Identity -->
+        <div class="section-label">🪪 Danh tính</div>
+        <div class="form-grid">
+          <div class="field f-full">
+            <label>Username <span class="sub">(tên đăng nhập, không có @)</span></label>
+            <input type="text" id="username" placeholder="Vd: john_doe99 / user28374982" autocomplete="off">
+          </div>
+          <div class="field f-full">
+            <label>Full name <span class="sub">(tên hiển thị)</span></label>
+            <input type="text" id="fullname" placeholder="Vd: John Doe / user28374982">
+          </div>
+          <div class="field f-full">
+            <label>Bio / Mô tả <span class="sub">(description — để trống nếu không có)</span></label>
+            <textarea id="description" placeholder="Vd: Photographer 📷 | Based in Paris | DM for collabs"></textarea>
+          </div>
+        </div>
+
+        <!-- Activity -->
+        <div class="section-label">📊 Số liệu hoạt động</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Số bài đăng <span class="sub">(#posts)</span></label>
+            <input type="number" id="num_posts" value="12" min="0">
+          </div>
+          <div class="field">
+            <label>Số Follower <span class="sub">(#followers)</span></label>
+            <input type="number" id="num_followers" value="150" min="0">
+          </div>
+          <div class="field">
+            <label>Số Following <span class="sub">(#follows)</span></label>
+            <input type="number" id="num_follows" value="280" min="0">
+          </div>
+          <div class="field">
+            <label style="opacity:0">_</label>
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 13px;font-size:12px;color:var(--muted)" id="ff_ratio_display">
+              Following/Follower ratio: <strong id="ff_val">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="section-label">⚙️ Cài đặt hồ sơ</div>
+        <div class="toggle-grid">
+          <label class="toggle-item">
+            <input type="checkbox" id="profile_pic" checked>
+            <div class="switch"></div>
+            <div class="toggle-label">📷 Có ảnh đại diện<small>Tài khoản thật thường có ảnh</small></div>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="external_url">
+            <div class="switch"></div>
+            <div class="toggle-label">🔗 Có link website<small>External URL trong bio</small></div>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="private">
+            <div class="switch"></div>
+            <div class="toggle-label">🔒 Tài khoản riêng tư<small>Private account</small></div>
+          </label>
+        </div>
+
+        <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">
+          <span id="btnInner">🔍 Phân tích tài khoản</span>
+        </button>
+
+        <!-- Presets -->
+        <div class="presets">
+          <div class="presets-title">⚡ Thử nhanh với mẫu có sẵn:</div>
+          <div class="preset-row">
+            <button class="preset-btn is-fake" onclick="loadPreset('bot_obvious')">🤖 Bot rõ ràng</button>
+            <button class="preset-btn is-fake" onclick="loadPreset('spam_acc')">💀 Spam account</button>
+            <button class="preset-btn is-fake" onclick="loadPreset('new_fake')">🆕 Fake mới tạo</button>
+            <button class="preset-btn is-real" onclick="loadPreset('real_casual')">✅ User bình thường</button>
+            <button class="preset-btn is-real" onclick="loadPreset('real_influencer')">🌟 Influencer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Result ────────────────────────────── -->
+    <div class="result-panel">
+
+      <!-- Verdict card -->
+      <div class="card" id="verdictCard">
+        <div class="card-title">Kết quả phân tích</div>
+        <div id="verdictContent">
+          <div class="placeholder">
+            <div class="ph-icon">🤔</div>
+            <p>Nhập thông tin tài khoản<br>và nhấn <strong>Phân tích</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info card -->
+      <div class="card">
+        <div class="card-title">Về mô hình</div>
+        <div class="info-list">
+          <div class="info-row"><span class="dot">▸</span><span>Dataset: <strong>instagram.csv</strong> — 5.000 mẫu</span></div>
+          <div class="info-row"><span class="dot">▸</span><span>Balance: <strong>50% Real / 50% Fake</strong></span></div>
+          <div class="info-row"><span class="dot">▸</span><span>Model: <strong>Random Forest</strong> (từ NumPy)</span></div>
+          <div class="info-row"><span class="dot">▸</span><span>Features: <strong>11 đặc trưng</strong> (gốc + log1p)</span></div>
+          <div class="info-row"><span class="dot">▸</span><span>Xử lý: <strong>log1p + IQR capping</strong></span></div>
+          <div class="info-row"><span class="dot">▸</span><span>Pipeline: <strong>18 bước</strong></span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  bot_obvious: {
+    username: 'user29387456', fullname: 'user29387456',
+    description: '',
+    num_posts: 0, num_followers: 2, num_follows: 900,
+    profile_pic: false, external_url: false, private: false
+  },
+  spam_acc: {
+    username: 'free_followers2024x', fullname: 'fr33f0ll0wers24',
+    description: '',
+    num_posts: 3, num_followers: 10, num_follows: 2000,
+    profile_pic: false, external_url: false, private: false
+  },
+  new_fake: {
+    username: 'linda8834992', fullname: 'linda8834992',
+    description: '',
+    num_posts: 1, num_followers: 0, num_follows: 350,
+    profile_pic: false, external_url: false, private: false
+  },
+  real_casual: {
+    username: 'minh_tuan_98', fullname: 'Minh Tuan',
+    description: 'Just a normal guy who loves coffee ☕ | HCMC',
+    num_posts: 87, num_followers: 340, num_follows: 290,
+    profile_pic: true, external_url: false, private: false
+  },
+  real_influencer: {
+    username: 'sarah.lifestyle', fullname: 'Sarah Williams',
+    description: 'Travel & Food blogger 🌍 | Collab: sarah@mail.com | 500K fam 💕',
+    num_posts: 1240, num_followers: 512000, num_follows: 820,
+    profile_pic: true, external_url: true, private: false
+  }
+};
+
+function loadPreset(key) {
+  const p = PRESETS[key];
+  document.getElementById('username').value     = p.username;
+  document.getElementById('fullname').value     = p.fullname;
+  document.getElementById('description').value  = p.description;
+  document.getElementById('num_posts').value    = p.num_posts;
+  document.getElementById('num_followers').value= p.num_followers;
+  document.getElementById('num_follows').value  = p.num_follows;
+  document.getElementById('profile_pic').checked   = p.profile_pic;
+  document.getElementById('external_url').checked  = p.external_url;
+  document.getElementById('private').checked        = p.private;
+  updateRatio();
+  analyze();
+}
+
+function updateRatio() {
+  const followers = parseFloat(document.getElementById('num_followers').value) || 0;
+  const follows   = parseFloat(document.getElementById('num_follows').value) || 0;
+  const ratio = follows / (followers + 1);
+  const el = document.getElementById('ff_val');
+  el.textContent = ratio.toFixed(2) + 'x';
+  el.style.color = ratio > 5 ? '#ff4d6d' : ratio > 2 ? '#ffbe0b' : '#2dc653';
+}
+document.getElementById('num_followers').addEventListener('input', updateRatio);
+document.getElementById('num_follows').addEventListener('input', updateRatio);
+
+async function analyze() {
+  const btn = document.getElementById('analyzeBtn');
+  const inner = document.getElementById('btnInner');
+  btn.classList.add('busy');
+  inner.innerHTML = '<span class="spin"></span> Đang phân tích...';
+
+  const payload = {
+    username:     document.getElementById('username').value,
+    fullname:     document.getElementById('fullname').value,
+    description:  document.getElementById('description').value,
+    num_posts:    parseFloat(document.getElementById('num_posts').value)    || 0,
+    num_followers:parseFloat(document.getElementById('num_followers').value)|| 0,
+    num_follows:  parseFloat(document.getElementById('num_follows').value)  || 0,
+    profile_pic:  document.getElementById('profile_pic').checked   ? 1 : 0,
+    external_url: document.getElementById('external_url').checked  ? 1 : 0,
+    private:      document.getElementById('private').checked       ? 1 : 0,
+  };
+
+  try {
+    const res  = await fetch('/predict', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+    renderResult(data);
+  } catch(e) {
+    document.getElementById('verdictContent').innerHTML =
+      `<div style="color:var(--fake-col);padding:20px;text-align:center">❌ Lỗi: ${e.message}</div>`;
+  } finally {
+    btn.classList.remove('busy');
+    inner.textContent = '🔍 Phân tích tài khoản';
+  }
+}
+
+function renderResult(d) {
+  const isF   = d.label === 'FAKE';
+  const cls   = isF ? 'is-fake' : 'is-real';
+  const emoji = isF ? '🤖' : '✅';
+  const rc    = d.risk_color;
+
+  const signalHtml = (d.signals || []).map(s =>
+    `<span class="signal ${s.type}">${s.text}</span>`
+  ).join('');
+
+  const featRows = d.features ? Object.entries(d.features).map(([k, v]) =>
+    `<div class="feat-row"><span class="fk">${k}</span><span class="fv">${v}</span></div>`
+  ).join('') : '';
+
+  document.getElementById('verdictCard').querySelector('.card-title').innerHTML =
+    `<span style="color:${isF ? 'var(--fake-col)' : 'var(--real-col)'}">Kết quả phân tích</span>`;
+
+  document.getElementById('verdictContent').innerHTML = `
+    <div class="verdict ${cls}">
+      <div class="verdict-emoji">${emoji}</div>
+      <div class="verdict-label">${d.label}</div>
+      <div class="verdict-sub">Mô hình phân loại tài khoản này là <strong>${d.label}</strong></div>
+    </div>
+
+    <div class="proba-section">
+      <div class="proba-row">
+        <div class="proba-top">
+          <span class="pname" style="color:var(--fake-col)">🔴 Fake</span>
+          <span class="pval" style="color:var(--fake-col)">${d.proba_fake}%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill is-fake" style="width:${d.proba_fake}%"></div></div>
+      </div>
+      <div class="proba-row">
+        <div class="proba-top">
+          <span class="pname" style="color:var(--real-col)">🟢 Real</span>
+          <span class="pval" style="color:var(--real-col)">${d.proba_real}%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill is-real" style="width:${d.proba_real}%"></div></div>
+      </div>
+    </div>
+
+    <div class="risk-row">
+      <span class="risk-badge"
+        style="color:${rc};border-color:${rc}55;background:${rc}18">
+        ⚡ Mức độ rủi ro: ${d.risk}
+      </span>
+    </div>
+
+    ${d.signals && d.signals.length ? `
+    <div class="signals-section">
+      <div class="signals-title">🔎 Tín hiệu phát hiện</div>
+      <div class="signal-list">${signalHtml}</div>
+    </div>` : ''}
+
+    ${featRows ? `
+    <div class="feat-debug">
+      <div class="fd-title">📐 Giá trị đặc trưng đã tính</div>
+      ${featRows}
+    </div>` : ''}
+  `;
+}
+</script>
+</body>
+</html>
