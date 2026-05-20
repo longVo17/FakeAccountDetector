@@ -1,35 +1,18 @@
 # Instagram Fake Account Detection
 
-Phát hiện tài khoản Instagram giả mạo bằng 6 thuật toán Machine Learning **viết
-from-scratch (NumPy)**: Logistic Regression, KNN, Gaussian Naive Bayes, Decision
-Tree (CART), Random Forest và Linear SVM.
+Dự án phát hiện tài khoản Instagram giả mạo, sử dụng 6 thuật toán Machine Learning **viết from-scratch (NumPy)**: Logistic Regression, KNN, Gaussian Naive Bayes, Decision Tree (CART), Random Forest và Linear SVM.
 
-Pipeline 18 bước bám sát kế hoạch trong `implementation_plan_14h.md`:
-
-1. Load & chuẩn hoá tên cột
-2. Class distribution + Missing values (2 biểu đồ)
-3. EDA — Histogram, Boxplot, Correlation (3 biểu đồ)
-4. PCA 2D + DBSCAN/KMeans (2 biểu đồ)
-5. Feature Engineering — `log1p` cho count features
-6. Train/Test split 80/20 stratified
-7. IQR Winsorization (chỉ fit trên train)
-8. SimpleImputer + StandardScaler + cache (2 biểu đồ)
-9-11. Train + predict 6 models from scratch
-12. Bảng so sánh metrics
-13. Dashboard 4 panel
-14. Classification report + Confusion matrix top 3
-15. ROC curves
-16. PR curves + Feature importance (2 biểu đồ cuối)
-17. Hyperparameter tuning Random Forest (Grid Search + 5-Fold CV)
-18. Lưu model + Inference end-to-end + Tổng kết
+Dự án này mô phỏng quy trình xử lý dữ liệu thô trong thực tế (mất cân bằng nhãn, thiếu dữ liệu, biến phân loại) và áp dụng các kỹ thuật tiền xử lý tương ứng trước khi huấn luyện mô hình.
 
 ## Cấu trúc dự án
 
 ```
 FinalML/
 ├── datashet/
-│   └── instagram.csv               # 5.000 mẫu, 12 cột, balanced 50/50
-├── models/                         # 6 thuật toán from-scratch
+│   ├── instagram.csv               # Dataset gốc đã qua làm sạch
+│   └── instagram_raw.csv           # Dataset thô mô phỏng thực tế (imbalanced, missing, categorical)
+├── generate_raw_dataset.py         # Script tạo instagram_raw.csv từ instagram.csv
+├── models/                         # 6 thuật toán từ đầu bằng NumPy
 │   ├── logistic_regression.py
 │   ├── knn.py
 │   ├── naive_bayes.py
@@ -37,83 +20,83 @@ FinalML/
 │   ├── random_forest.py
 │   └── svm.py
 ├── notebooks/                      # 5 notebook chia theo giai đoạn
+│   ├── 01_EDA.ipynb                # Khám phá dữ liệu thô (missing, phân bố lớp)
+│   ├── 02_Preprocessing.ipynb      # Tiền xử lý (Imputer, OHE, SMOTE, Scaler)
+│   ├── 03_Training.ipynb           # Huấn luyện 6 mô hình
+│   ├── 04_Evaluation.ipynb         # Đánh giá (Confusion Matrix, ROC, PR)
+│   └── 05_Optimization.ipynb       # Tối ưu hoá siêu tham số
 ├── web/
-│   ├── predict_api.py              # FastAPI inference service
-│   └── index.html                  # Giao diện single-page
+│   ├── app_instagram.py            # Flask API/Web UI để dự đoán
 ├── cache/                          # Sinh ra khi chạy pipeline
-├── outputs/                        # 14 biểu đồ PNG
-├── saved_models/                   # best_model.pkl, preprocessor.pkl, ...
-├── build_notebooks.py
-├── run_pipeline_instagram.py
+├── outputs/                        # Biểu đồ và hình ảnh phân tích
+├── saved_models/                   # Models đã train và transformers (preprocessor.pkl, ...)
+├── build_notebooks.py              # Script sinh ra 5 notebooks
+├── run_pipeline_instagram.py       # Script chạy toàn bộ quy trình E2E
 ├── requirements.txt
 └── README.md
 ```
 
-## Cài đặt
+## Các Vấn Đề Dữ Liệu Thực Tế Được Xử Lý
+
+Pipeline được thiết kế để xử lý dữ liệu `instagram_raw.csv` với các vấn đề thực tế sau:
+
+1. **Mất cân bằng nhãn (Class Imbalance):** 
+   - Tỷ lệ Real ~65%, Fake ~35%.
+   - **Giải pháp:** Sử dụng **SMOTE** (Synthetic Minority Over-sampling Technique) chỉ trên tập Train để cân bằng 50/50 trước khi đưa vào mô hình.
+2. **Dữ liệu bị thiếu (Missing Values):**
+   - Giả lập ~3.850 giá trị NaN rải rác trên 7 cột số.
+   - **Giải pháp:** Xử lý bằng `SimpleImputer` (median cho cột số).
+3. **Biến phân loại (Categorical Features):**
+   - Derive ra cột `username_pattern` từ dữ liệu số (`word_only`, `word_number`, `number_heavy`, `suspicious`) để mô tả thói quen đặt tên.
+   - **Giải pháp:** Sử dụng **One-Hot Encoding (OHE)** để mã hoá thành dạng nhị phân trước khi Scale.
+
+## Hướng dẫn chạy và triển khai (Triển khai Local/Máy tính cá nhân)
+
+### 1. Cài đặt môi trường
+
+Đảm bảo bạn đã cài đặt Python 3.8 trở lên. Chạy lệnh sau để cài các thư viện cần thiết:
 
 ```bash
 python -m pip install -r requirements.txt
+# Nếu bạn chưa có thư viện SMOTE (imbalanced-learn), cài thêm bằng:
+pip install imbalanced-learn
 ```
 
-## Chạy toàn bộ pipeline
+### 2. Sinh Dataset Thô (Tùy chọn)
+
+Dataset `datashet/instagram_raw.csv` đã có sẵn. Nếu bạn muốn sinh lại từ data gốc:
 
 ```bash
-python run_pipeline_instagram.py
+python generate_raw_dataset.py
 ```
 
-Sau khi chạy xong:
+### 3. Tạo các Notebooks
 
-- 14 biểu đồ nằm trong `outputs/`
-- Các artifact cache nằm trong `cache/`
-- Model + preprocessor + outlier bounds + feature list nằm trong `saved_models/`
-
-## Sinh notebook (tuỳ chọn)
+Khởi tạo hoặc cập nhật 5 file Jupyter Notebooks từ mã nguồn:
 
 ```bash
 python build_notebooks.py
 ```
+Sau đó bạn có thể mở các notebook trong thư mục `notebooks/` bằng Jupyter Lab hoặc VS Code để xem chi tiết quá trình EDA và Preprocessing.
 
-Lệnh trên tạo 5 notebook trong `notebooks/`:
+### 4. Chạy toàn bộ Pipeline (End-to-End)
 
-1. `01_EDA.ipynb`
-2. `02_Preprocessing.ipynb`
-3. `03_Training.ipynb`
-4. `04_Evaluation.ipynb`
-5. `05_Optimization.ipynb`
-
-## Demo Web
+Chạy pipeline E2E từ tiền xử lý, huấn luyện, đến xuất mô hình và vẽ biểu đồ.
 
 ```bash
-uvicorn web.predict_api:app --reload --port 8000
-# mở web/index.html bằng trình duyệt hoặc truy cập http://localhost:8000
+python run_pipeline_instagram.py
 ```
+Sau khi chạy xong:
+- Các biểu đồ phân tích sẽ nằm trong thư mục `outputs/`
+- Data đã chuẩn hoá được lưu vào `cache/`
+- Mô hình random forest tốt nhất và preprocessor nằm trong `saved_models/`
 
-Trang web cho phép nhập đặc trưng profile Instagram → trả về dự đoán
-Real/Fake kèm xác suất.
+### 5. Khởi động Giao diện Web (Inference)
 
-## Đặc trưng đầu vào (11 features sau Feature Engineering)
+Chạy ứng dụng web bằng Flask để thử nghiệm mô hình đã train:
 
-| Tên cột                | Ý nghĩa                                |
-|------------------------|----------------------------------------|
-| `profile_pic`          | Có ảnh đại diện hay không (0/1)        |
-| `digit_ratio_username` | Tỷ lệ chữ số trong username            |
-| `fullname_words`       | Số từ trong fullname                   |
-| `digit_ratio_fullname` | Tỷ lệ chữ số trong fullname            |
-| `name_eq_username`     | Fullname trùng username (0/1)          |
-| `description_length`   | Độ dài bio/description                 |
-| `external_url`         | Có URL ngoài hay không (0/1)           |
-| `private`              | Tài khoản private (0/1)                |
-| `log1p_num_posts`      | `log1p(#posts)`                        |
-| `log1p_num_followers`  | `log1p(#followers)`                    |
-| `log1p_num_follows`    | `log1p(#follows)`                      |
-
-## Ghi chú kỹ thuật
-
-- **Dataset đã cân bằng 50/50** ⇒ không dùng SMOTE.
-- **Tất cả feature là số** ⇒ không dùng OneHotEncoder.
-- **Outlier mạnh** ở `num_posts`, `num_followers`, `num_follows` ⇒ `log1p`
-  trước rồi mới IQR capping.
-- **IQR bounds** chỉ được fit trên train ⇒ tránh data leakage.
-- **6 mô hình from-scratch**: sklearn chỉ dùng cho PCA, DBSCAN, KMeans,
-  StandardScaler, SimpleImputer, ColumnTransformer, Pipeline,
-  `train_test_split`, `KFold` và các metric.
+```bash
+python app_instagram.py
+```
+- Truy cập vào **http://localhost:5000** trên trình duyệt của bạn.
+- Điền các thông số của một account Instagram vào form, hệ thống sẽ dự đoán đây là tài khoản Thật hay Giả, kèm theo độ tin cậy (Probability).
